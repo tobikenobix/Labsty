@@ -26,8 +26,9 @@ namespace ChemLab
 
         Canvas main, hazards, idPad;
         ChemLabEndScreen report;   // set while a run's results are shown
-        TextMeshProUGUI sub, perRunCaption, idText;
+        TextMeshProUGUI sub, perRunCaption, idText, phoneLine;
         HazardData[] allHazards;
+        LabConfig config;   // reloaded when the phone changes the setup (time limit in the subtitle)
         readonly List<(string id, RectTransform sign, TextMeshProUGUI title, TextMeshProUGUI off, Image critical, bool mandatory)> hzRows =
             new List<(string, RectTransform, TextMeshProUGUI, TextMeshProUGUI, Image, bool)>();
         readonly Button[] countBtns = new Button[10];
@@ -46,7 +47,8 @@ namespace ChemLab
             bool results = ChemLabRun.ShowResults && ChemLabRun.LastResult != null;
             ChemLabRun.ShowResults = false;   // Back to lobby reloads the scene into the start panel
             if (!results) ChemLabRun.StudentId = "";   // every visit to the start panel asks again, so the next student never inherits an ID
-            allHazards = LabConfig.Load().hazards;
+            config = LabConfig.Load();
+            allHazards = config.hazards;
             BuildMain();
             BuildPosters();
             BuildWallLogo();
@@ -64,7 +66,35 @@ namespace ChemLab
             ChemLabControllerLabels.Create(labels.ToArray());
             RefreshLanguage();
             RefreshHazards();
+            RefreshPhoneLine();
+            ChemLabRun.SettingsChanged += OnRemoteSettings;
+            ChemLabRemote.AddressChanged += RefreshPhoneLine;
             if (results) ShowReport();
+        }
+
+        void OnDestroy()
+        {
+            ChemLabRun.SettingsChanged -= OnRemoteSettings;
+            ChemLabRemote.AddressChanged -= RefreshPhoneLine;
+        }
+
+        /// <summary>The phone changed the setup (ChemLabRemote): repaint the hazard plate, the dev button and the subtitle.</summary>
+        void OnRemoteSettings()
+        {
+            config = LabConfig.Load();
+            RefreshHazards();
+            RefreshLanguage();
+        }
+
+        /// <summary>"Phone setup  http://192.168.1.23:8080 - PIN 4821" on the hazard plate, for the supervisor.</summary>
+        void RefreshPhoneLine()
+        {
+            if (phoneLine == null) return;
+            string title = L10n.TOr("hz.phone", "Phone setup");
+            phoneLine.text =
+                !ChemLabRemote.Running ? $"<b>{title}</b>  {L10n.TOr("hz.phonePort", "off: port 8080 is in use")}" :
+                ChemLabRemote.Address != null ? $"<b>{title}</b>  {ChemLabRemote.Address}  - PIN <b>{ChemLabRemote.Pin}</b>" :
+                $"<b>{title}</b>  {L10n.TOr("hz.phoneOff", "connect the headset to Wi-Fi")}";
         }
 
         /// <summary>The report card on the start panel's stand (one plate in front at a time) and the leaderboard beside it.</summary>
@@ -203,24 +233,24 @@ namespace ChemLab
         }
 
         /// <summary>
-        /// "Choose hazards" plate (1100 x 1080): two columns of ruled hazard rows (whole row toggles), the 1-10 count
-        /// in the language-button pattern, a legend for the safety-critical disc, and Switch all on / Close (B).
+        /// "Choose hazards" plate (1100 x 1160): two columns of ruled hazard rows (whole row toggles), the 1-10 count
+        /// in the language-button pattern, a legend for the safety-critical disc, the phone setup line, and Switch all on / Close (B).
         /// It takes the start panel's place while open, so two plates never overlap in depth.
         /// </summary>
         void BuildHazards()
         {
-            var size = new Vector2(1100, 1080);
+            var size = new Vector2(1100, 1160);
             hazards = K.Panel(transform, "Panel_Hazards", size);
             var t = hazards.transform;
-            K.Label(t, "Title", L10n.T("hz.title"), new Vector2(0, 458), new Vector2(1000, 64), 52, K.Text, TextAlignmentOptions.Left, FontStyles.Bold);
-            K.Label(t, "Sub", L10n.T("hz.sub"), new Vector2(0, 394), new Vector2(1000, 64), 28, K.TextDim, TextAlignmentOptions.TopLeft);   // two lines for longer languages
-            K.Label(t, "PoolTitle", L10n.T("hz.pool"), new Vector2(0, 335), new Vector2(1000, 34), 22, K.TextDim, TextAlignmentOptions.Left, FontStyles.Bold);
-            K.Img(t, "RuleTop", new Vector2(0, 309), new Vector2(1000, 2), K.Rule).raycastTarget = false;
+            K.Label(t, "Title", L10n.T("hz.title"), new Vector2(0, 498), new Vector2(1000, 64), 52, K.Text, TextAlignmentOptions.Left, FontStyles.Bold);
+            K.Label(t, "Sub", L10n.T("hz.sub"), new Vector2(0, 434), new Vector2(1000, 64), 28, K.TextDim, TextAlignmentOptions.TopLeft);   // two lines for longer languages
+            K.Label(t, "PoolTitle", L10n.T("hz.pool"), new Vector2(0, 375), new Vector2(1000, 34), 22, K.TextDim, TextAlignmentOptions.Left, FontStyles.Bold);
+            K.Img(t, "RuleTop", new Vector2(0, 349), new Vector2(1000, 2), K.Rule).raycastTarget = false;
 
             for (int i = 0; i < allHazards.Length && i < 10; i++)
             {
                 var h = allHazards[i];
-                var pos = new Vector2(i < 5 ? -257.5f : 257.5f, 266 - (i % 5) * 84);
+                var pos = new Vector2(i < 5 ? -257.5f : 257.5f, 306 - (i % 5) * 84);
                 var bg = K.Img(t, "Hazard_" + h.id, pos, new Vector2(485, 82), K.Bg, K.Rounded);
                 bg.pixelsPerUnitMultiplier = 1.5f;
                 var btn = bg.gameObject.AddComponent<Button>();
@@ -237,20 +267,23 @@ namespace ChemLab
                 hzRows.Add((id, sign, title, off, crit, h.mandatoryCritical));
             }
 
-            K.Label(t, "CountTitle", L10n.T("hz.perRun"), new Vector2(0, -169), new Vector2(1000, 34), 22, K.TextDim, TextAlignmentOptions.Left, FontStyles.Bold);
+            K.Label(t, "CountTitle", L10n.T("hz.perRun"), new Vector2(0, -129), new Vector2(1000, 34), 22, K.TextDim, TextAlignmentOptions.Left, FontStyles.Bold);
             for (int n = 1; n <= 10; n++)
             {
                 int count = n;
-                countBtns[n - 1] = K.Button(t, "Count_" + n, n.ToString(), new Vector2(-454 + (n - 1) * 101, -236), new Vector2(88, 72), K.Style.Ghost, () => SetHazardsPerRun(count), 32);
+                countBtns[n - 1] = K.Button(t, "Count_" + n, n.ToString(), new Vector2(-454 + (n - 1) * 101, -196), new Vector2(88, 72), K.Style.Ghost, () => SetHazardsPerRun(count), 32);
             }
-            perRunCaption = K.Label(t, "CountCaption", "", new Vector2(0, -313), new Vector2(1000, 40), 28, K.TextDim, TextAlignmentOptions.Left);
-            K.SignDisc(t, "LegendDisc", new Vector2(-484, -362), 32, K.Bad, check: false);
-            K.Label(t, "Legend", L10n.T("hz.legend"), new Vector2(23, -362), new Vector2(954, 40), 28, K.Text, TextAlignmentOptions.Left);
+            perRunCaption = K.Label(t, "CountCaption", "", new Vector2(0, -273), new Vector2(1000, 40), 28, K.TextDim, TextAlignmentOptions.Left);
+            K.SignDisc(t, "LegendDisc", new Vector2(-484, -322), 32, K.Bad, check: false);
+            K.Label(t, "Legend", L10n.T("hz.legend"), new Vector2(23, -322), new Vector2(954, 40), 28, K.Text, TextAlignmentOptions.Left);
 
-            K.Button(t, "SwitchAllOn", L10n.T("hz.allOn"), new Vector2(-335, -458), new Vector2(330, 72), K.Style.Ghost, SwitchAllHazardsOn);
-            devBtn = K.Button(t, "DeveloperMode", L10n.T("lobby.devMode"), new Vector2(0, -458), new Vector2(330, 72), K.Style.Ghost, ToggleDeveloperMode);
+            // phone setup address and PIN (ChemLabRemote), between the legend and the button row
+            K.Img(t, "RulePhone", new Vector2(0, -366), new Vector2(1000, 2), K.Rule).raycastTarget = false;
+            phoneLine = K.FitOneLine(K.Label(t, "PhoneSetup", "", new Vector2(0, -405), new Vector2(1000, 40), 26, K.TextDim, TextAlignmentOptions.Left), 18);
+            K.Button(t, "SwitchAllOn", L10n.T("hz.allOn"), new Vector2(-335, -498), new Vector2(330, 72), K.Style.Ghost, SwitchAllHazardsOn);
+            devBtn = K.Button(t, "DeveloperMode", L10n.T("lobby.devMode"), new Vector2(0, -498), new Vector2(330, 72), K.Style.Ghost, ToggleDeveloperMode);
             K.FitOneLine(K.ButtonLabel(devBtn), 20);
-            K.Button(t, "Close", L10n.T("common.close"), new Vector2(335, -458), new Vector2(330, 72), K.Style.Ghost, CloseHazards, key: "B");
+            K.Button(t, "Close", L10n.T("common.close"), new Vector2(335, -498), new Vector2(330, 72), K.Style.Ghost, CloseHazards, key: "B");
             hazards.gameObject.SetActive(false);
         }
 
@@ -342,10 +375,10 @@ namespace ChemLab
 
         void ToggleHazard(string id)
         {
-            if (!ChemLabRun.DisabledHazards.Remove(id))
+            if (!ChemLabRun.SetHazardOn(id, ChemLabRun.DisabledHazards.Contains(id), allHazards))
             {
-                if (allHazards.Count(h => !ChemLabRun.DisabledHazards.Contains(h.id)) <= 1) { perRunCaption.text = $"<color={K.Hex(K.Bad)}><b>{L10n.T("hz.lastOn")}</b></color>"; return; }
-                ChemLabRun.DisabledHazards.Add(id);
+                perRunCaption.text = $"<color={K.Hex(K.Bad)}><b>{L10n.T("hz.lastOn")}</b></color>";
+                return;
             }
             ChemLabRun.SaveHazardSettings();
             RefreshHazards();
@@ -395,7 +428,7 @@ namespace ChemLab
                 K.ButtonLabel(b).color = chosen ? Color.white : available ? K.Text : new Color(0.42f, 0.42f, 0.396f);   // #6B6B65, 4.6:1 on Surface
             }
             perRunCaption.text = L10n.T("hz.caption", perRun, on);
-            sub.text = L10n.T("lobby.sub", perRun);
+            sub.text = L10n.T("lobby.sub", perRun, ChemLabRun.Minutes(config));
         }
 
         static readonly string[] PosterKeys = { "poster.chem", "poster.food", "poster.ppe", "poster.eyewash" };

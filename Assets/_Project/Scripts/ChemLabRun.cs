@@ -68,12 +68,46 @@ namespace ChemLab
         /// <summary>Most hazards planted per run (capped by how many are switched on).</summary>
         public static int HazardsPerRun = PlayerPrefs.GetInt(PerRunKey, 10);
 
+        // ---------- lab config overrides (phone setup, ChemLabRemote), saved on the headset; -1 = hazards.json ----------
+
+        const string TimeKey = "chemlab.timeLimitSeconds", PassKey = "chemlab.passScore",
+            MinDetKey = "chemlab.minDetected", MinCorKey = "chemlab.minCorrect";
+        public static int TimeLimitSeconds = PlayerPrefs.GetInt(TimeKey, -1);
+        public static int PassScore = PlayerPrefs.GetInt(PassKey, -1);
+        public static int MinDetected = PlayerPrefs.GetInt(MinDetKey, -1);
+        public static int MinCorrect = PlayerPrefs.GetInt(MinCorKey, -1);
+
+        /// <summary>Fired after settings change from outside the lobby (the phone), so an open lobby repaints.</summary>
+        public static event Action SettingsChanged;
+        public static void NotifySettingsChanged() => SettingsChanged?.Invoke();
+
+        /// <summary>Saves the hazard choice and the lab config overrides.</summary>
         public static void SaveHazardSettings()
         {
             PlayerPrefs.SetString(DisabledKey, string.Join(",", DisabledHazards));
             PlayerPrefs.SetInt(PerRunKey, HazardsPerRun);
+            PlayerPrefs.SetInt(TimeKey, TimeLimitSeconds);
+            PlayerPrefs.SetInt(PassKey, PassScore);
+            PlayerPrefs.SetInt(MinDetKey, MinDetected);
+            PlayerPrefs.SetInt(MinCorKey, MinCorrect);
             PlayerPrefs.Save();
         }
+
+        /// <summary>
+        /// Switches a hazard off (false) or on (true). Refuses to switch off the last hazard that is on, so a lab is never
+        /// empty; returns false then.
+        /// </summary>
+        public static bool SetHazardOn(string id, bool on, IEnumerable<HazardData> all)
+        {
+            if (on) { DisabledHazards.Remove(id); return true; }
+            if (DisabledHazards.Contains(id)) return true;
+            if (all.Count(h => !DisabledHazards.Contains(h.id)) <= 1) return false;
+            DisabledHazards.Add(id);
+            return true;
+        }
+
+        /// <summary>Whole minutes of the time limit, for texts like "7 minutes".</summary>
+        public static int Minutes(LabConfig cfg) => Mathf.Max(1, Mathf.CeilToInt(cfg.timeLimitSeconds / 60f));
 
         // ---------- random hazard placement (HazardZone / HazardPlacement) ----------
 

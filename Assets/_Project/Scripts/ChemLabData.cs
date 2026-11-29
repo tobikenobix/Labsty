@@ -86,6 +86,8 @@ namespace ChemLab
                 return new LabConfig { hazards = new HazardData[0] };
             }
             var cfg = JsonUtility.FromJson<LabConfig>(asset.text);
+            if (cfg.scoring == null) cfg.scoring = new ScoringConfig();
+            ApplyOverrides(cfg);
             foreach (var h in cfg.hazards)
             {
                 if (h.questions == null || h.questions.Length == 0) Debug.LogError($"[ChemLab] {h.id} has no questions in hazards.json.");
@@ -93,6 +95,25 @@ namespace ChemLab
                     if (q.Option(q.correct) == null) Debug.LogError($"[ChemLab] {h.id} {q.id}: correct answer '{q.correct}' is not one of its options.");
             }
             Localize(cfg);
+            return cfg;
+        }
+
+        /// <summary>The time limit and pass marks set from the phone (ChemLabRun, -1 = keep the hazards.json value).</summary>
+        static void ApplyOverrides(LabConfig cfg)
+        {
+            if (ChemLabRun.TimeLimitSeconds > 0) cfg.timeLimitSeconds = ChemLabRun.TimeLimitSeconds;
+            if (ChemLabRun.PassScore >= 0) cfg.scoring.passScore = ChemLabRun.PassScore;
+            if (ChemLabRun.MinDetected >= 0) cfg.scoring.minDetected = ChemLabRun.MinDetected;
+            if (ChemLabRun.MinCorrect >= 0) cfg.scoring.minCorrect = ChemLabRun.MinCorrect;
+        }
+
+        /// <summary>The hazards.json values without phone overrides or translation (the phone page shows them as defaults).</summary>
+        public static LabConfig LoadDefaults()
+        {
+            var asset = Resources.Load<TextAsset>("ChemLab/hazards");
+            var cfg = asset == null ? new LabConfig { hazards = new HazardData[0] } : JsonUtility.FromJson<LabConfig>(asset.text);
+            if (cfg.scoring == null) cfg.scoring = new ScoringConfig();
+            if (cfg.hazards == null) cfg.hazards = new HazardData[0];
             return cfg;
         }
 

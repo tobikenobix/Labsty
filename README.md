@@ -44,6 +44,18 @@ Left-handed mode (lobby) swaps A/B with X/Y and moves the task panel to the righ
 
 Testing aids: *Developer mode* in the lobby's hazard plate highlights every hazard in the lab and shows its placement zones (Z in the Editor); the run is not exported and the switch resets on app restart. C tints all colliders in Editor and development builds.
 
+### Phone setup
+
+A supervisor can set up the next run from a phone, without putting the headset on.
+
+1. Put the headset and the phone on the same Wi-Fi, or connect the headset to the phone's hotspot. Some university and guest networks block traffic between devices; use the hotspot there.
+2. In the lobby, open *Choose hazards*. The bottom line shows the address and a 4-digit PIN, e.g. `http://192.168.1.23:8080 - PIN 4821`. The PIN is new every time the app starts.
+3. Open the address in the phone's browser and enter the PIN. Five wrong PINs lock the page for 30 seconds.
+
+The page sets which hazards are on, hazards per run, the time limit (2 to 30 minutes), the pass score, the minimum found and correct, developer mode, random placement and the placement seed. *Save* applies to the next run and is refused while a run is in progress. Hazards, count, time limit and pass marks are saved on the headset; the testing settings reset when the app restarts. The lobby and practice room texts show the time limit that is set.
+
+The headset has to be awake to apply a change; a change sent while it sleeps waits until it wakes. For long sessions, switch off the proximity sensor in Meta Quest Developer Hub. In the Editor the page is at `http://localhost:8080` (Windows may ask to allow Unity through the firewall for a phone to reach it).
+
 ## What is in here
 
 | Folder | Content |
@@ -65,6 +77,7 @@ All UI is built in code by `ChemLabUIKit` as world-space sign plates in ISO 7010
 | `ChemLabTutorial` | The practice room's seven steps |
 | `ChemLabSession` | The lab game loop, timer and scoring |
 | `ChemLabRun` | Data carried between scenes; settings saved on the headset; JSON / CSV export |
+| `ChemLabRemote` | Phone setup: web server on port 8080 serving `Resources/ChemLab/remote.html` and the settings API behind the PIN |
 | `ChemLabData` | The `hazards.json` shapes and per-run hazard records |
 | `ChemLabInspectable` | One component for hazards, practice objects and decoys; marks checked, wrong and resolved objects |
 | `ChemLabUI`, `ChemLabQuestionPanel`, `ChemLabEndScreen` | Task panel, question plate, report card |

@@ -210,7 +210,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4457488434
-    m_Localized: "BSL-1-Labor \xB7 {0} versteckte Gefahren \xB7 7 Minuten"
+    m_Localized: "BSL-1-Labor \xB7 {0} versteckte Gefahren \xB7 {1} Minuten"
     m_Metadata:
       m_Items: []
   - m_Id: 4457488437
@@ -597,7 +597,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10469640232994
     m_Localized: <b>Finden Sie die Gefahren.</b> Sie sind im Labor versteckt. Sie
-      haben 7 Minuten.
+      haben {0} Minuten.
     m_Metadata:
       m_Items: []
   - m_Id: 10469640232995

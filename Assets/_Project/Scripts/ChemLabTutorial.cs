@@ -335,19 +335,19 @@ namespace ChemLab
             K.Img(t, "RuleTop", new Vector2(0, 362), new Vector2(700, 2), K.Rule).raycastTarget = false;
 
             var icon = new Vector2(-305, 0);
-            RectTransform Row(int i, string key)
+            RectTransform Row(int i, string key, params object[] args)
             {
                 float y = 300 - i * 118;
                 var row = new GameObject("Row" + i, typeof(RectTransform)).GetComponent<RectTransform>();
                 row.SetParent(t, false);
                 row.anchoredPosition = new Vector2(0, y);
                 row.sizeDelta = new Vector2(700, 110);
-                var l = K.Label(row, "Text", L10n.T(key), new Vector2(50, 0), new Vector2(580, 108), 28, K.Text, TextAlignmentOptions.MidlineLeft);
+                var l = K.Label(row, "Text", L10n.T(key, args), new Vector2(50, 0), new Vector2(580, 108), 28, K.Text, TextAlignmentOptions.MidlineLeft);
                 l.enableAutoSizing = true; l.fontSizeMin = 22; l.fontSizeMax = 28;
                 K.Img(t, "Rule" + i, new Vector2(0, y - 59), new Vector2(700, 2), K.Rule).raycastTarget = false;
                 return row;
             }
-            K.WarningSign(Row(0, "tch.find"), icon, 76f);
+            K.WarningSign(Row(0, "tch.find", ChemLabRun.Minutes(LabConfig.Load())), icon, 76f);   // {0} = the time limit in minutes
             K.KeyDisc(Row(1, "tch.answer"), "A", icon, 66f, K.Accent);
             K.SignDisc(Row(2, "tch.right"), "Icon", icon, 70f, K.Ok, check: true);
             K.SignDisc(Row(3, "tch.wrong"), "Icon", icon, 70f, K.Bad, check: false, cross: true);

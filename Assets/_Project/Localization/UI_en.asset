@@ -215,7 +215,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 4457488434
-    m_Localized: "BSL-1 laboratory \xB7 {0} hidden hazards \xB7 7 minutes"
+    m_Localized: "BSL-1 laboratory \xB7 {0} hidden hazards \xB7 {1} minutes"
     m_Metadata:
       m_Items: []
   - m_Id: 4457488437
@@ -599,7 +599,7 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 10469640232994
     m_Localized: <b>Find the hazards.</b> They are hidden around the lab. You have
-      7 minutes.
+      {0} minutes.
     m_Metadata:
       m_Items: []
   - m_Id: 10469640232995
