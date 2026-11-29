@@ -1,0 +1,579 @@
+<title>Labsty Lab Layout</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one phone screen; header, a floor plan that takes the free height, the block tray and two actions. Single light look: the ISO 7010 sign-plate palette of the VR panels. */
+  :root {
+    --bg: #FBFBF9; --surface: #EEEEEA; --surface-hi: #DCDCD6; --rule: #D8D8D2;
+    --accent: #154889; --select: #E3EBF5; --ok: #237F52; --ok-fill: #E3F1E8;
+    --warn: #F9A800; --bad: #A52019; --bad-fill: #F7E3E1;
+    --text: #141414; --dim: #5A5A55; --on-accent: #FFFFFF; --ink: #141414;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden;
+    user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .band { height: 8px; background: var(--accent); }
+  .app {
+    max-width: 480px; margin: 0 auto; height: calc(100% - 8px); display: flex; flex-direction: column;
+    padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+
+  header { padding-block: 16px 10px; display: flex; align-items: center; gap: 10px; flex: none; }
+  header .txt { flex: 1; min-width: 0; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.1; }
+  .sub { font-size: 13.5px; color: var(--dim); margin-top: 2px; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--surface-hi);
+    background: var(--bg); display: grid; place-items: center; flex: none;
+  }
+  .icon-btn:active { background: var(--surface); }
+  .icon-btn:disabled { opacity: .4; cursor: default; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .plan-wrap { flex: 1; min-height: 220px; position: relative; }
+  #plan { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #plan [data-id], #plan [data-act] { cursor: pointer; }
+
+  .toolbar {
+    position: absolute; display: flex; align-items: center; height: 50px; padding: 0 4px 0 14px; gap: 2px;
+    background: var(--ink); color: #FFFFFF; border-radius: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.25); z-index: 2;
+  }
+  .toolbar .dims { font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .toolbar i { width: 1.5px; height: 26px; background: #5A5A55; margin: 0 6px 0 10px; }
+  .toolbar button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; }
+  .toolbar button:active { background: #2E2E2E; }
+  .toolbar svg { width: 22px; height: 22px; }
+
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; flex: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 5px;
+    border-radius: 14px; background: var(--ok-fill); color: var(--ok); font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .chip.bad { background: var(--bad-fill); color: var(--bad); }
+  .chip svg { width: 18px; height: 18px; }
+  .meta { font-size: 13px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .tray { margin-top: 10px; border-top: 1.5px solid var(--rule); padding-top: 10px; flex: none; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar, .tiles::-webkit-scrollbar { display: none; }
+  .tab {
+    height: 32px; padding: 0 10px; border-radius: 10px; font-size: 13px; font-weight: 700; flex: none;
+    border: 1.5px solid var(--surface-hi); white-space: nowrap;
+  }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .tiles { display: flex; gap: 8px; padding-top: 10px; overflow-x: auto; scrollbar-width: none; }
+  .tile {
+    width: 80px; height: 84px; flex: none; border-radius: 12px; background: var(--bg);
+    border: 1.5px solid var(--surface-hi); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .tile:active { background: var(--select); border-color: var(--accent); }
+  .tile svg { width: 56px; height: 34px; }
+  .tile span { font-size: 12px; font-weight: 650; line-height: 1.1; text-align: center; }
+  .tile .n { font-size: 11px; color: var(--dim); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .hint { display: flex; align-items: center; gap: 8px; padding-top: 10px; font-size: 12.5px; color: var(--dim); line-height: 1.3; }
+  .hint svg { width: 16px; height: 16px; flex: none; }
+
+  footer { display: flex; gap: 10px; padding-block: 12px 18px; flex: none; }
+  .btn {
+    flex: 1; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; border: 1.5px solid var(--surface-hi); background: var(--bg);
+  }
+  .btn:active { background: var(--surface); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); flex: 1.25; }
+  .btn.primary:active { filter: brightness(.9); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px);
+    max-width: min(420px, calc(100% - 40px)); background: var(--ink); color: #FFFFFF; font-size: 14px; font-weight: 600;
+    padding: 12px 16px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 5;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+</style>
+
+<div class="band"></div>
+<div class="app">
+  <header>
+    <button class="icon-btn" id="back" aria-label="Back">
+      <svg viewBox="0 0 18 18"><path d="M11.5 3 L5.5 9 L11.5 15" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="txt">
+      <h1>Lab layout</h1>
+      <p class="sub">Chemistry lab · 6 × 7 m</p>
+    </div>
+    <button class="icon-btn" id="undo" aria-label="Undo">
+      <svg viewBox="0 0 18 18"><path d="M6 4 L2.5 7.5 L6 11" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 7.5 H11 a4.5 4.5 0 0 1 0 9 H8" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn" id="redo" aria-label="Redo">
+      <svg viewBox="0 0 18 18"><path d="M12 4 L15.5 7.5 L12 11" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7.5 H7 a4.5 4.5 0 0 0 0 9 H10" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <!-- Floor plan: viewBox in centimetres, room 600 x 700 with 20 cm walls around it -->
+  <div class="plan-wrap" id="wrap">
+    <svg id="plan" viewBox="-24 -24 648 744" preserveAspectRatio="xMidYMid meet" font-family="Segoe UI, system-ui, -apple-system, Roboto, Arial, sans-serif" aria-label="Floor plan">
+      <defs>
+        <pattern id="g50" width="50" height="50" patternUnits="userSpaceOnUse">
+          <path d="M50 0 V50 M0 50 H50" fill="none" stroke="#E6E6E1" stroke-width="1.5"/>
+        </pattern>
+        <pattern id="g100" width="100" height="100" patternUnits="userSpaceOnUse">
+          <path d="M100 0 V100 M0 100 H100" fill="none" stroke="#D8D8D2" stroke-width="2"/>
+        </pattern>
+        <pattern id="hatchOk" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="14" height="14" fill="#E3F1E8"/><path d="M0 0 V14" stroke="#9CCBB0" stroke-width="5"/>
+        </pattern>
+        <pattern id="hatchBad" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="14" height="14" fill="#F7E3E1"/><path d="M0 0 V14" stroke="#E0A39E" stroke-width="5"/>
+        </pattern>
+        <filter id="lift" x="-20%" y="-20%" width="140%" height="160%">
+          <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".22"/>
+        </filter>
+      </defs>
+
+      <rect id="floor" x="0" y="0" width="600" height="700" fill="#FFFFFF"/>
+      <rect x="0" y="0" width="600" height="700" fill="url(#g50)" pointer-events="none"/>
+      <rect x="0" y="0" width="600" height="700" fill="url(#g100)" pointer-events="none"/>
+
+      <!-- escape route clearance in front of the emergency exit -->
+      <g pointer-events="none">
+        <rect id="kc" x="430" y="0" width="120" height="110" fill="url(#hatchOk)" stroke="#237F52" stroke-width="2.5" stroke-dasharray="10 7"/>
+        <text id="kcText" x="490" y="78" text-anchor="middle" font-size="19" font-weight="700" fill="#237F52">KEEP CLEAR</text>
+      </g>
+
+      <!-- walls, exit and door -->
+      <g pointer-events="none">
+        <path d="M-20 -20 H620 V720 H-20 Z M0 0 V700 H600 V0 Z" fill="#141414" fill-rule="evenodd"/>
+        <rect x="440" y="-22" width="100" height="24" fill="#237F52"/>
+        <g transform="translate(490 -10)">
+          <rect x="-26" y="-10" width="52" height="20" rx="3" fill="#237F52" stroke="#FFFFFF" stroke-width="2"/>
+          <text x="0" y="6" text-anchor="middle" font-size="14" font-weight="800" fill="#FFFFFF">EXIT</text>
+        </g>
+        <rect x="60" y="698" width="100" height="24" fill="#FFFFFF"/>
+        <path d="M60 700 L60 600 A100 100 0 0 1 160 700" fill="none" stroke="#5A5A55" stroke-width="2.5" stroke-dasharray="6 5"/>
+        <line x1="60" y1="700" x2="60" y2="600" stroke="#141414" stroke-width="5"/>
+        <g transform="translate(110 625)">
+          <circle r="24" fill="#E3EBF5" stroke="#154889" stroke-width="3"/>
+          <path d="M0 -13 L9 8 L0 3 L-9 8 Z" fill="#154889"/>
+        </g>
+        <text x="142" y="631" font-size="18" font-weight="700" fill="#154889">Start</text>
+      </g>
+
+      <g id="blocks"></g>
+      <g id="overlay"></g>
+    </svg>
+
+    <div class="toolbar" id="tb" hidden>
+      <span class="dims" id="tbDims"></span><i></i>
+      <button data-act="rotate" aria-label="Rotate 90°">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10 a8 8 0 1 1 2 7"/><path d="M3.5 5 L5 10 L10 8.5"/></svg>
+      </button>
+      <button data-act="dup" aria-label="Duplicate">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="8" width="11" height="12" rx="2.5"/><path d="M9 8 V4 H20 V15 H15"/></svg>
+      </button>
+      <button data-act="del" aria-label="Delete">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FF8A80" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7 H20 M9 7 V4 H15 V7 M6.5 7 L7.5 20 H16.5 L17.5 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="chip" id="chip"></span>
+    <span class="meta" id="meta"></span>
+  </div>
+
+  <div class="tray">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="tiles" id="tiles"></div>
+    <p class="hint">
+      <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#154889"/><rect x="8" y="7.5" width="2" height="6" rx="1" fill="#FFFFFF"/><circle cx="9" cy="5" r="1.2" fill="#FFFFFF"/></svg>
+      <span id="hint"></span>
+    </p>
+  </div>
+
+  <footer>
+    <button class="btn" id="preview">Preview in VR</button>
+    <button class="btn primary" id="save">Save layout</button>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // ---------- block catalogue (sizes in cm) ----------
+  const TYPES = {
+    bench:     { name: "Lab bench",     w: 200, h: 80,  fill: "#EEEEEA", draw: "bench" },
+    benchsink: { name: "Bench + sink",  w: 80,  h: 320, fill: "#EEEEEA", draw: "benchsink" },
+    table:     { name: "Table",         w: 120, h: 80,  fill: "#FFFFFF" },
+    hood:      { name: "Fume hood",     w: 200, h: 85,  fill: "#DCDCD6", draw: "sash" },
+    sink:      { name: "Sink",          w: 100, h: 60,  fill: "#EEEEEA", draw: "sink", nolabel: true },
+    stool:     { name: "Stool",         w: 40,  h: 40,  fill: "#DCDCD6", circle: true, nolabel: true },
+    cabinet:   { name: "Chem. cabinet", short: "Chem.", w: 85, h: 120, fill: "#F9A800", draw: "warn", keepFill: true },
+    shelf:     { name: "Shelf",         w: 55,  h: 190, fill: "#FFFFFF", draw: "shelves" },
+    lockers:   { name: "Lockers",       w: 210, h: 65,  fill: "#DCDCD6", draw: "doors" },
+    fridge:    { name: "Fridge",        w: 70,  h: 70,  fill: "#FFFFFF" },
+    bin:       { name: "Waste bin",     w: 44,  h: 44,  fill: "#FFFFFF", nolabel: true },
+    hazbin:    { name: "Haz. waste",    w: 44,  h: 44,  fill: "#F9A800", nolabel: true, keepFill: true },
+    eyewash:   { name: "Eyewash",       w: 32,  h: 32,  icon: "eyewash" },
+    firstaid:  { name: "First aid",     w: 32,  h: 32,  icon: "firstaid" },
+    extinguisher: { name: "Extinguisher", w: 32, h: 32, icon: "ext" },
+    blanket:   { name: "Fire blanket",  w: 32,  h: 32,  icon: "blanket" },
+    shower:    { name: "Safety shower", w: 90,  h: 90,  icon: "shower" },
+    zone:      { name: "Hazard zone",   short: "Zone", w: 100, h: 100, zone: true },
+    zonewide:  { name: "Hazard zone",   short: "Zone", w: 200, h: 100, zone: true },
+  };
+  const TABS = [
+    { id: "furniture", name: "Furniture",    types: ["bench", "table", "hood", "sink", "stool", "benchsink"],
+      hint: "Tap a tile to add it. Drag blocks to move them, tap one to edit it." },
+    { id: "storage",   name: "Storage",      types: ["cabinet", "shelf", "lockers", "fridge", "bin", "hazbin"],
+      hint: "Flammables go in the yellow chemical cabinet, away from the exit." },
+    { id: "safety",    name: "Safety",       types: ["eyewash", "shower", "firstaid", "extinguisher", "blanket"],
+      hint: "Safety equipment goes against a wall, close to the work it covers." },
+    { id: "zones",     name: "Hazard zones", types: ["zone", "zonewide"],
+      hint: "A hazard lands at a random spot inside its zone each run." },
+  ];
+  const ROOM = { w: 600, h: 700 };
+  const KEEP_CLEAR = { x: 430, y: 0, w: 120, h: 110 };
+  const SNAP = 10;
+
+  // ---------- state: the lab as it is built today ----------
+  let nextId = 1;
+  const mk = (type, x, y) => { const t = TYPES[type]; return { id: "b" + nextId++, type, x, y, w: t.w, h: t.h }; };
+  let blocks = [
+    mk("hood", 30, 0), mk("benchsink", 0, 120), mk("bench", 200, 250), mk("bench", 200, 420),
+    mk("cabinet", 515, 150), mk("shelf", 545, 300), mk("eyewash", 562, 112),
+    mk("lockers", 390, 635), mk("bin", 280, 650), mk("hazbin", 330, 650),
+    mk("firstaid", 4, 456), mk("extinguisher", 4, 506),
+  ];
+  let selected = blocks[3].id;
+  let tab = "furniture";
+  let undoStack = [], redoStack = [];
+
+  const $ = id => document.getElementById(id);
+  const svg = $("plan");
+  const byId = id => blocks.find(b => b.id === id);
+  const m1 = v => (v / 100).toFixed(1);
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const solid = b => !TYPES[b.type].zone;
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // ---------- undo ----------
+  const snapshot = () => JSON.stringify({ blocks, selected });
+  function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 60) undoStack.shift(); redoStack = []; }
+  function restore(s) { const o = JSON.parse(s); blocks = o.blocks; selected = o.selected; render(); }
+  $("undo").onclick = () => { if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); };
+  $("redo").onclick = () => { if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); };
+
+  // ---------- drawing ----------
+  function icon(kind, cx, cy, s) {
+    const sq = col => `<rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" rx="${s * 0.18}" fill="${col}"/>`;
+    const k = s / 30;
+    switch (kind) {
+      case "eyewash": return sq("#237F52") +
+        `<circle cx="${cx}" cy="${cy + 3 * k}" r="${7 * k}" fill="none" stroke="#FFFFFF" stroke-width="${3 * k}"/>` +
+        `<path d="M${cx - 6 * k} ${cy - 9 * k} V${cy - 5 * k} M${cx} ${cy - 11 * k} V${cy - 7 * k} M${cx + 6 * k} ${cy - 9 * k} V${cy - 5 * k}" stroke="#FFFFFF" stroke-width="${2.5 * k}" stroke-linecap="round"/>`;
+      case "firstaid": return sq("#237F52") +
+        `<path d="M${cx} ${cy - 9 * k} V${cy + 9 * k} M${cx - 9 * k} ${cy} H${cx + 9 * k}" stroke="#FFFFFF" stroke-width="${5.5 * k}"/>`;
+      case "ext": return sq("#A52019") +
+        `<rect x="${cx - 5 * k}" y="${cy - 6 * k}" width="${10 * k}" height="${16 * k}" rx="${3 * k}" fill="#FFFFFF"/>` +
+        `<path d="M${cx} ${cy - 6 * k} V${cy - 10 * k} H${cx + 7 * k}" stroke="#FFFFFF" stroke-width="${2.5 * k}" fill="none"/>`;
+      case "blanket": return sq("#A52019") +
+        `<rect x="${cx - 8 * k}" y="${cy - 9 * k}" width="${16 * k}" height="${13 * k}" rx="${2 * k}" fill="#FFFFFF"/>` +
+        `<path d="M${cx - 3 * k} ${cy + 4 * k} V${cy + 10 * k} M${cx + 3 * k} ${cy + 4 * k} V${cy + 10 * k}" stroke="#FFFFFF" stroke-width="${2.5 * k}" stroke-linecap="round"/>`;
+    }
+    return "";
+  }
+
+  function blockSVG(b, { sel = false, tile = false } = {}) {
+    const T = TYPES[b.type], { x, y, w, h } = b, cx = x + w / 2, cy = y + h / 2;
+    const tint = sel && !T.keepFill;
+    const ink = tint ? "#154889" : "#141414";
+    let s = "";
+    if (T.zone) {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="rgba(249,168,0,.16)" stroke="#B87A00" stroke-width="3" stroke-dasharray="10 7"/>`;
+    } else if (T.icon === "shower") {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#E3F1E8" stroke="#237F52" stroke-width="3" stroke-dasharray="9 6"/>`;
+      const q = Math.min(w, h) * 0.42, k = q / 30;
+      s += `<rect x="${cx - q / 2}" y="${cy - q / 2}" width="${q}" height="${q}" rx="${q * 0.18}" fill="#237F52"/>` +
+           `<path d="M${cx - 8 * k} ${cy - 2 * k} A8 8 0 0 1 ${cx + 8 * k} ${cy - 2 * k} Z" fill="#FFFFFF"/>` +
+           `<path d="M${cx - 5 * k} ${cy + 3 * k} V${cy + 9 * k} M${cx} ${cy + 3 * k} V${cy + 10 * k} M${cx + 5 * k} ${cy + 3 * k} V${cy + 9 * k}" stroke="#FFFFFF" stroke-width="${2.2 * k}" stroke-linecap="round"/>`;
+    } else if (T.icon) {
+      s += icon(T.icon, cx, cy, Math.min(w, h));
+    } else if (T.circle) {
+      s += `<circle cx="${cx}" cy="${cy}" r="${Math.min(w, h) / 2 - 1.5}" fill="${tint ? "#E3EBF5" : T.fill}" stroke="${ink}" stroke-width="3"/>`;
+    } else {
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${tint ? "#E3EBF5" : T.fill}" stroke="${ink}" stroke-width="3"/>`;
+    }
+
+    const wide = w >= h, short = Math.min(w, h);
+    switch (T.draw) {
+      case "bench": s += wide
+        ? `<line x1="${cx}" y1="${y + 4}" x2="${cx}" y2="${y + h - 4}" stroke="#B5B5AE" stroke-width="2" stroke-dasharray="5 5"/>`
+        : `<line x1="${x + 4}" y1="${cy}" x2="${x + w - 4}" y2="${cy}" stroke="#B5B5AE" stroke-width="2" stroke-dasharray="5 5"/>`; break;
+      case "sash": s += wide
+        ? `<rect x="${x + 12}" y="${y + h - 29}" width="${w - 24}" height="18" rx="3" fill="#B9C9DD"/>`
+        : `<rect x="${x + w - 29}" y="${y + 12}" width="18" height="${h - 24}" rx="3" fill="#B9C9DD"/>`; break;
+      case "sink": case "benchsink": {
+        const bl = Math.min(short * 0.7, 80), bs = short * 0.7;
+        const along = T.draw === "benchsink" ? 0.72 : 0.5;
+        const bx = wide ? x + w * along : cx, by = wide ? cy : y + h * along;
+        const bw = wide ? bl : bs, bh = wide ? bs : bl;
+        s += `<rect x="${bx - bw / 2}" y="${by - bh / 2}" width="${bw}" height="${bh}" rx="10" fill="#FFFFFF" stroke="#5A5A55" stroke-width="2.5"/><circle cx="${bx}" cy="${by}" r="5" fill="#5A5A55"/>`;
+        break;
+      }
+      case "shelves": for (let i = 1; i < 4; i++) s += wide
+        ? `<line x1="${x + w * i / 4}" y1="${y + 5}" x2="${x + w * i / 4}" y2="${y + h - 5}" stroke="#B5B5AE" stroke-width="2"/>`
+        : `<line x1="${x + 5}" y1="${y + h * i / 4}" x2="${x + w - 5}" y2="${y + h * i / 4}" stroke="#B5B5AE" stroke-width="2"/>`; break;
+      case "doors": for (let i = 1; i < 4; i++) s += wide
+        ? `<line x1="${x + w * i / 4}" y1="${y + 4}" x2="${x + w * i / 4}" y2="${y + h - 4}" stroke="#9A9A93" stroke-width="2"/>`
+        : `<line x1="${x + 4}" y1="${y + h * i / 4}" x2="${x + w - 4}" y2="${y + h * i / 4}" stroke="#9A9A93" stroke-width="2"/>`; break;
+      case "warn": {
+        const tx = cx, ty = y + h * 0.4, r = Math.min(short * 0.26, 22);
+        s += `<path d="M${tx} ${ty - r} L${tx + r * 1.1} ${ty + r * 0.85} H${tx - r * 1.1} Z" fill="#F9A800" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>` +
+             `<rect x="${tx - 1.8}" y="${ty - r * 0.4}" width="3.6" height="${r * 0.65}" rx="1.5" fill="#141414"/><circle cx="${tx}" cy="${ty + r * 0.5}" r="2.2" fill="#141414"/>`;
+        break;
+      }
+    }
+
+    if (!tile && !T.nolabel && !T.icon) {
+      const rotate = h > w * 1.4 && w < 110 && T.draw !== "warn";
+      const avail = (rotate ? h : w) - 16;
+      let text = T.name, fs = avail >= 150 ? 22 : 18;
+      const fits = (t, f) => t.length * f * 0.56 <= avail;
+      if (!fits(text, fs)) fs = 15;
+      if (!fits(text, fs) && T.short) text = T.short;
+      if (fits(text, fs)) {
+        let ly = cy, lx = cx;
+        if (T.draw === "benchsink") { if (rotate) ly = y + h * 0.32; else lx = x + w * 0.32; }
+        if (T.draw === "warn") ly = y + h - 16;
+        const col = T.zone ? "#8A5A00" : ink;
+        s += `<text x="${lx}" y="${ly + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${col}"${rotate ? ` transform="rotate(-90 ${lx} ${ly})"` : ""}>${text}</text>`;
+      }
+    }
+    if (tile) return s;
+    // larger invisible hit area for small items
+    const pad = Math.max(0, (60 - Math.min(w, h)) / 2);
+    const hitRect = `<rect x="${x - pad}" y="${y - pad}" width="${w + pad * 2}" height="${h + pad * 2}" fill="transparent"/>`;
+    return `<g data-id="${b.id}"${sel ? ' filter="url(#lift)"' : ""}>${hitRect}${s}</g>`;
+  }
+
+  function gapAbove(b) {
+    // free distance from the top edge of b to the nearest block (or wall) above it, within b's width
+    let edge = 0;
+    for (const o of blocks) {
+      if (o.id === b.id || !solid(o)) continue;
+      if (o.x < b.x + b.w && b.x < o.x + o.w && o.y + o.h <= b.y) edge = Math.max(edge, o.y + o.h);
+    }
+    return { edge, gap: b.y - edge };
+  }
+
+  function render() {
+    // zones first, then furniture, selected last so it sits on top
+    const sel = byId(selected);
+    const order = [...blocks].sort((a, b) => (solid(a) - solid(b)) || ((a.id === selected) - (b.id === selected)));
+    $("blocks").innerHTML = order.map(b => blockSVG(b, { sel: b.id === selected })).join("");
+
+    let ov = "";
+    if (sel) {
+      const { x, y, w, h } = sel;
+      ov += `<rect x="${x - 7}" y="${y - 7}" width="${w + 14}" height="${h + 14}" rx="10" fill="none" stroke="#154889" stroke-width="3.5" pointer-events="none"/>`;
+      for (const [hx, hy] of [[x - 7, y - 7], [x + w + 7, y - 7], [x - 7, y + h + 7], [x + w + 7, y + h + 7]])
+        ov += `<circle cx="${hx}" cy="${hy}" r="9" fill="#FFFFFF" stroke="#154889" stroke-width="3" pointer-events="none"/>`;
+      // rotate handle on the side with room
+      const right = x + w + 60 < ROOM.w + 10, hy = y + h / 2;
+      const lx = right ? x + w + 7 : x - 7, kx = right ? x + w + 42 : x - 42;
+      ov += `<line x1="${lx}" y1="${hy}" x2="${kx + (right ? -16 : 16)}" y2="${hy}" stroke="#154889" stroke-width="3" pointer-events="none"/>` +
+            `<g data-act="rotate"><circle cx="${kx}" cy="${hy}" r="26" fill="transparent"/><circle cx="${kx}" cy="${hy}" r="16" fill="#154889"/>` +
+            `<path d="M${kx - 7} ${hy - 3} a8 8 0 1 1 1.5 8" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>` +
+            `<path d="M${kx - 10} ${hy - 9} L${kx - 7} ${hy - 3} L${kx - 1} ${hy - 5}" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+      // free space above the selected block
+      if (solid(sel)) {
+        const { edge, gap } = gapAbove(sel);
+        if (gap >= 20 && gap <= 400) {
+          const mx = x + w / 2;
+          ov += `<g stroke="#154889" stroke-width="2.5" pointer-events="none"><line x1="${mx}" y1="${edge + 4}" x2="${mx}" y2="${y - 9}"/>` +
+                `<line x1="${mx - 12}" y1="${edge + 4}" x2="${mx + 12}" y2="${edge + 4}"/><line x1="${mx - 12}" y1="${y - 9}" x2="${mx + 12}" y2="${y - 9}"/></g>`;
+          const label = m1(gap) + " m", lw = 70, ly = (edge + y) / 2;
+          ov += `<g pointer-events="none"><rect x="${mx + 10}" y="${ly - 16}" width="${lw}" height="32" rx="8" fill="#154889"/>` +
+                `<text x="${mx + 10 + lw / 2}" y="${ly + 7}" text-anchor="middle" font-size="20" font-weight="700" fill="#FFFFFF">${label}</text></g>`;
+        }
+      }
+    }
+    $("overlay").innerHTML = ov;
+    if (!drag || !drag.moved) placeToolbar(); else $("tb").hidden = true;
+
+    // exit check
+    const blocked = blocks.some(b => solid(b) && hit(b, KEEP_CLEAR));
+    $("kc").setAttribute("fill", blocked ? "url(#hatchBad)" : "url(#hatchOk)");
+    $("kc").setAttribute("stroke", blocked ? "#A52019" : "#237F52");
+    $("kcText").setAttribute("fill", blocked ? "#A52019" : "#237F52");
+    $("kcText").textContent = blocked ? "BLOCKED" : "KEEP CLEAR";
+    const chip = $("chip");
+    chip.classList.toggle("bad", blocked);
+    chip.innerHTML = blocked
+      ? `<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#A52019"/><rect x="8" y="4" width="2" height="6.5" rx="1" fill="#FFFFFF"/><circle cx="9" cy="13.2" r="1.2" fill="#FFFFFF"/></svg>Emergency exit blocked`
+      : `<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="9" fill="#237F52"/><path d="M5 9.4 L7.8 12 L13 6.5" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Escape route clear`;
+    const zones = blocks.filter(b => !solid(b)).length;
+    $("meta").textContent = `${blocks.length - zones} blocks${zones ? ` · ${zones} zone${zones > 1 ? "s" : ""}` : ""} · snap 10 cm`;
+
+    $("undo").disabled = !undoStack.length;
+    $("redo").disabled = !redoStack.length;
+  }
+
+  // HTML toolbar under (or above) the selected block, sized for fingers
+  function placeToolbar() {
+    const tb = $("tb"), sel = byId(selected);
+    if (!sel) { tb.hidden = true; return; }
+    $("tbDims").textContent = `${m1(sel.w)} × ${m1(sel.h)} m`;
+    tb.hidden = false;
+    const m = svg.getScreenCTM(); if (!m) return;
+    const wr = $("wrap").getBoundingClientRect();
+    const pt = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(m); return { x: q.x - wr.left, y: q.y - wr.top }; };
+    const top = pt(sel.x, sel.y - 8), bot = pt(sel.x + sel.w, sel.y + sel.h + 8);
+    const tw = tb.offsetWidth, th = tb.offsetHeight;
+    let ty = bot.y + 6;
+    if (ty + th > wr.height - 2) ty = top.y - th - 6;
+    if (ty < 2) ty = Math.min(wr.height - th - 2, bot.y + 6);
+    let tx = (top.x + bot.x) / 2 - tw / 2;
+    tx = Math.max(2, Math.min(wr.width - tw - 2, tx));
+    tb.style.left = tx + "px"; tb.style.top = ty + "px";
+  }
+  window.addEventListener("resize", placeToolbar);
+
+  // ---------- actions ----------
+  const clampX = (x, b) => Math.max(0, Math.min(ROOM.w - b.w, x));
+  const clampY = (y, b) => Math.max(0, Math.min(ROOM.h - b.h, y));
+
+  function rotateSel() {
+    const b = byId(selected); if (!b) return;
+    pushUndo();
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    [b.w, b.h] = [b.h, b.w];
+    b.x = clampX(Math.round((cx - b.w / 2) / SNAP) * SNAP, b);
+    b.y = clampY(Math.round((cy - b.h / 2) / SNAP) * SNAP, b);
+    render();
+  }
+  function duplicateSel() {
+    const b = byId(selected); if (!b) return;
+    pushUndo();
+    const c = { ...b, id: "b" + nextId++ };
+    const spot = freeSpot(c.w, c.h, b.x + 40, b.y + 40, TYPES[c.type].zone);
+    c.x = spot.x; c.y = spot.y;
+    blocks.push(c); selected = c.id; render();
+    toast(`${TYPES[c.type].name} duplicated`);
+  }
+  function deleteSel() {
+    const b = byId(selected); if (!b) return;
+    pushUndo();
+    blocks = blocks.filter(o => o.id !== b.id); selected = null; render();
+    toast(`${TYPES[b.type].name} deleted. Undo brings it back.`);
+  }
+  $("tb").addEventListener("click", e => {
+    const a = e.target.closest("[data-act]"); if (!a) return;
+    ({ rotate: rotateSel, dup: duplicateSel, del: deleteSel })[a.dataset.act]();
+  });
+
+  function freeSpot(w, h, px, py, isZone) {
+    // nearest free spot to (px, py) on a 10 cm grid, away from the exit clearance;
+    // prefers 60 cm of walking space around the new block, then 20 cm, then none
+    for (const gap of isZone ? [0] : [60, 20, 0]) {
+      let best = null, bestD = Infinity;
+      for (let y = 0; y <= ROOM.h - h; y += SNAP) for (let x = 0; x <= ROOM.w - w; x += SNAP) {
+        const r = { x, y, w, h }, around = { x: x - gap, y: y - gap, w: w + gap * 2, h: h + gap * 2 };
+        if (!isZone && (hit(r, KEEP_CLEAR) || blocks.some(o => solid(o) && hit(around, o)))) continue;
+        const d = (x - px) ** 2 + (y - py) ** 2;
+        if (d < bestD) { bestD = d; best = r; }
+      }
+      if (best) return best;
+    }
+    return { x: Math.round((ROOM.w - w) / 2 / SNAP) * SNAP, y: Math.round((ROOM.h - h) / 2 / SNAP) * SNAP };
+  }
+
+  function addBlock(type) {
+    const T = TYPES[type];
+    pushUndo();
+    const spot = freeSpot(T.w, T.h, (ROOM.w - T.w) / 2, (ROOM.h - T.h) / 2, T.zone);
+    const b = { id: "b" + nextId++, type, x: spot.x, y: spot.y, w: T.w, h: T.h };
+    blocks.push(b); selected = b.id; render();
+    toast(`${T.name} added. Drag it into place.`);
+  }
+
+  // ---------- pointer: select, drag, deselect ----------
+  let drag = null;
+  function svgPoint(e) {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    return p.matrixTransform(svg.getScreenCTM().inverse());
+  }
+  svg.addEventListener("pointerdown", e => {
+    if (e.target.closest("[data-act]")) { rotateSel(); return; }
+    const g = e.target.closest("[data-id]");
+    if (!g) { if (selected) { selected = null; render(); } return; }
+    const b = byId(g.dataset.id);
+    selected = b.id;
+    const p = svgPoint(e);
+    drag = { id: b.id, px: p.x, py: p.y, ox: b.x, oy: b.y, moved: false };
+    svg.setPointerCapture(e.pointerId);
+    render();
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const p = svgPoint(e), dx = p.x - drag.px, dy = p.y - drag.py;
+    if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+    const b = byId(drag.id);
+    if (!drag.moved) { pushUndo(); drag.moved = true; }
+    b.x = clampX(Math.round((drag.ox + dx) / SNAP) * SNAP, b);
+    b.y = clampY(Math.round((drag.oy + dy) / SNAP) * SNAP, b);
+    render();
+  });
+  const endDrag = () => { if (drag) { drag = null; render(); } };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+
+  // ---------- tray ----------
+  function renderTray() {
+    $("tabs").innerHTML = TABS.map(t =>
+      `<button class="tab" role="tab" aria-selected="${t.id === tab}" data-tab="${t.id}">${t.name}</button>`).join("");
+    const t = TABS.find(t => t.id === tab);
+    $("tiles").innerHTML = t.types.map(type => {
+      const T = TYPES[type], pad = Math.max(T.w, T.h) * 0.08 + 4;
+      const vb = `${-pad} ${-pad} ${T.w + pad * 2} ${T.h + pad * 2}`;
+      return `<button class="tile" data-type="${type}" aria-label="Add ${T.name}">
+        <svg viewBox="${vb}" preserveAspectRatio="xMidYMid meet">${blockSVG({ type, x: 0, y: 0, w: T.w, h: T.h }, { tile: true })}</svg>
+        <span>${T.name}</span><span class="n">${m1(T.w)} × ${m1(T.h)}</span></button>`;
+    }).join("");
+    $("tiles").scrollLeft = 0;
+    $("hint").textContent = t.hint;
+  }
+  $("tabs").addEventListener("click", e => {
+    const b = e.target.closest("[data-tab]"); if (!b) return;
+    tab = b.dataset.tab; renderTray();
+  });
+  $("tiles").addEventListener("click", e => {
+    const b = e.target.closest("[data-type]"); if (b) addBlock(b.dataset.type);
+  });
+
+  // ---------- header and footer ----------
+  $("back").onclick = () => toast("Back to the lobby settings");
+  $("preview").onclick = () => toast("Put on the headset: the lab opens with this layout");
+  $("save").onclick = () => {
+    const blocked = blocks.some(b => solid(b) && hit(b, KEEP_CLEAR));
+    toast(blocked ? "Not saved: move the block out of the exit's keep-clear area first" : `Layout saved with ${blocks.filter(solid).length} blocks`);
+  };
+
+  renderTray();
+  render();
+  requestAnimationFrame(placeToolbar);
+</script>

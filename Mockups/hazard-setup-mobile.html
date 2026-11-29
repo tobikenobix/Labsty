@@ -1,0 +1,241 @@
+<title>Labsty Hazard Setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one phone screen; fixed header and footer, the hazard list scrolls between them. Single light look: the ISO 7010 sign-plate palette of the VR panels. */
+  :root {
+    --bg: #FBFBF9; --surface: #EEEEEA; --surface-hi: #DCDCD6; --rule: #D8D8D2;
+    --accent: #154889; --ok: #237F52; --ok-fill: #E3F1E8; --warn: #F9A800; --bad: #A52019;
+    --text: #141414; --dim: #5A5A55; --disabled: #6B6B65; --on-accent: #FFFFFF; --toast: #141414;
+    --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, .row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .band { height: 8px; background: var(--accent); }
+  .app {
+    max-width: 480px; margin: 0 auto; height: calc(100% - 8px); display: flex; flex-direction: column;
+    padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+
+  header { padding-block: 18px 12px; display: flex; align-items: flex-start; gap: 12px; flex: none; }
+  header .txt { flex: 1; min-width: 0; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.15; text-wrap: balance; }
+  .sub { font-size: 14.5px; color: var(--dim); line-height: 1.35; margin-top: 6px; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 12px; border: 1.5px solid var(--surface-hi);
+    background: var(--bg); display: grid; place-items: center; flex: none;
+  }
+  .icon-btn:active { background: var(--surface); }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; padding-block: 4px 12px; scrollbar-width: none; }
+  main::-webkit-scrollbar { display: none; }
+
+  .sect { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; }
+  .link { font-size: 14px; font-weight: 600; color: var(--accent); padding: 6px 0 6px 8px; }
+  .link:disabled { color: var(--disabled); opacity: .6; cursor: default; }
+
+  .list { margin-top: 6px; border-top: 1.5px solid var(--rule); }
+  .row {
+    width: 100%; min-height: 46px; display: flex; align-items: center; gap: 12px; text-align: left;
+    border-bottom: 1.5px solid var(--rule); padding: 0 2px;
+  }
+  .row:active { background: var(--surface); }
+  .tri { width: 28px; height: 25px; flex: none; }
+  .row .name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.off .name { color: var(--dim); font-weight: 600; }
+  .off-tag { font-size: 12px; font-weight: 700; color: var(--dim); letter-spacing: 0.6px; }
+  .disc { width: 20px; height: 20px; flex: none; }
+  .switch { width: 42px; height: 26px; border-radius: 13px; background: var(--ok); position: relative; flex: none; transition: background .15s; }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 19px; width: 20px; height: 20px; border-radius: 50%;
+    background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s;
+  }
+  .off .switch, .switch.off { background: var(--surface-hi); }
+  .off .switch::after, .switch.off::after { left: 3px; }
+
+  .count { margin-top: 20px; }
+  .seg { margin-top: 8px; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .seg button {
+    height: 46px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; font-weight: 700;
+    background: var(--bg); border: 1.5px solid var(--surface-hi); font-variant-numeric: tabular-nums;
+  }
+  .seg button:active { background: var(--surface); }
+  .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .seg button:disabled { background: var(--surface); border-color: var(--surface); color: var(--disabled); font-weight: 600; cursor: default; }
+  .caption { font-size: 14px; color: var(--dim); line-height: 1.4; margin-top: 10px; min-height: 2.8em; }
+  .caption.err { color: var(--bad); font-weight: 700; }
+  .legend { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; font-size: 13.5px; line-height: 1.35; }
+  .legend .disc { margin-top: 1px; }
+
+  footer { flex: none; padding-block: 12px 18px; border-top: 1.5px solid var(--rule); }
+  .dev { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; padding: 4px 0 12px; }
+  .dev small { display: block; font-size: 12.5px; font-weight: 500; color: var(--dim); text-align: left; }
+  .primary {
+    width: 100%; height: 52px; border-radius: 14px; background: var(--accent); color: var(--on-accent);
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 700;
+  }
+  .primary:active { filter: brightness(.9); }
+  .primary small { font-weight: 500; opacity: .8; font-size: 14px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 12px);
+    max-width: min(420px, calc(100% - 40px)); background: var(--toast); color: #FFFFFF; font-size: 14px; font-weight: 600;
+    padding: 12px 16px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (prefers-reduced-motion: reduce) { .switch, .switch::after, .toast { transition: none; } }
+</style>
+
+<!-- ISO 7010-style glyphs used by the VR plate -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="tri-on" viewBox="0 0 32 28">
+      <path d="M16 2 L30.5 26 H1.5 Z" fill="#F9A800" stroke="#141414" stroke-width="2.6" stroke-linejoin="round"/>
+      <rect x="14.6" y="9.5" width="2.8" height="9" rx="1.2" fill="#141414"/>
+      <circle cx="16" cy="21.8" r="1.7" fill="#141414"/>
+    </symbol>
+    <symbol id="tri-off" viewBox="0 0 32 28">
+      <path d="M16 2 L30.5 26 H1.5 Z" fill="#FBFBF9" stroke="#5A5A55" stroke-width="2.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="crit" viewBox="0 0 20 20">
+      <circle cx="10" cy="10" r="10" fill="#A52019"/>
+      <rect x="8.9" y="4.2" width="2.2" height="7.6" rx="1" fill="#FFFFFF"/>
+      <circle cx="10" cy="14.6" r="1.35" fill="#FFFFFF"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="band"></div>
+<div class="app">
+  <header>
+    <div class="txt">
+      <h1>Hazards in the lab</h1>
+      <p class="sub">Switch hazards on or off, then choose how many to plant each run.</p>
+    </div>
+    <button class="icon-btn" id="close" aria-label="Close">
+      <svg viewBox="0 0 16 16"><path d="M2 2 L14 14 M14 2 L2 14" stroke="#141414" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <div class="sect">
+      <span class="label" id="poolLabel">Planted hazards</span>
+      <button class="link" id="allOn">Switch all on</button>
+    </div>
+    <div class="list" id="list" role="list"></div>
+
+    <div class="count">
+      <span class="label">Hazards per run</span>
+      <div class="seg" id="seg"></div>
+      <p class="caption" id="caption"></p>
+    </div>
+
+    <div class="legend">
+      <svg class="disc"><use href="#crit"/></svg>
+      <span>Safety-critical: always in the run and must be answered correctly.</span>
+    </div>
+  </main>
+
+  <footer>
+    <button class="dev" id="dev" aria-pressed="false">
+      <span>Developer mode<small id="devNote">Off</small></span>
+      <span class="switch off"></span>
+    </button>
+    <button class="primary" id="done">Done<small id="doneNote"></small></button>
+  </footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  // The ten hazards of hazards.json (title, safety-critical flag). Two start switched off as an example state.
+  const hazards = [
+    { id: "H01", title: "Blocked emergency exit", critical: true },
+    { id: "H02", title: "Food and drink on the bench" },
+    { id: "H03", title: "Unstably stacked boxes" },
+    { id: "H04", title: "Lab coat on a chair", off: true },
+    { id: "H05", title: "Improper waste separation" },
+    { id: "H06", title: "Unlabeled chemical bottle", critical: true },
+    { id: "H07", title: "Missing PPE and headphones", off: true },
+    { id: "H08", title: "Damaged power cable", critical: true },
+    { id: "H09", title: "Blocked / incomplete first-aid kit" },
+    { id: "H10", title: "Improper chemical storage", critical: true },
+  ];
+  let perRunWanted = 6;   // like ChemLabRun.HazardsPerRun: kept as chosen, shown clamped to the hazards that are on
+  let devMode = false;
+  let lastOnWarning = false;
+
+  const $ = id => document.getElementById(id);
+  const onCount = () => hazards.filter(h => !h.off).length;
+  const perRun = () => Math.min(Math.max(perRunWanted, 1), Math.max(1, onCount()));
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  function render() {
+    const on = onCount(), n = perRun();
+    $("list").innerHTML = hazards.map((h, i) => `
+      <button class="row${h.off ? " off" : ""}" role="switch" aria-checked="${!h.off}" data-i="${i}">
+        <svg class="tri"><use href="#${h.off ? "tri-off" : "tri-on"}"/></svg>
+        <span class="name">${h.title}</span>
+        ${h.off ? '<span class="off-tag">OFF</span>' : ""}
+        ${h.critical ? '<svg class="disc" aria-label="Safety-critical"><use href="#crit"/></svg>' : ""}
+        <span class="switch"></span>
+      </button>`).join("");
+    $("poolLabel").textContent = `Planted hazards · ${on} of ${hazards.length} on`;
+    $("allOn").disabled = on === hazards.length;
+
+    $("seg").innerHTML = Array.from({ length: 10 }, (_, k) => {
+      const v = k + 1;
+      return `<button data-n="${v}" class="${v === n ? "on" : ""}" ${v > on ? "disabled" : ""} aria-pressed="${v === n}">${v}</button>`;
+    }).join("");
+
+    const cap = $("caption");
+    cap.classList.toggle("err", lastOnWarning);
+    cap.textContent = lastOnWarning
+      ? "At least one hazard has to stay on."
+      : `Each run plants ${n} of the ${on} hazards that are on, picked at random.`;
+
+    $("doneNote").textContent = `${n} hazard${n === 1 ? "" : "s"} · 7 min`;
+    $("dev").setAttribute("aria-pressed", devMode);
+    $("dev").querySelector(".switch").classList.toggle("off", !devMode);
+    $("devNote").textContent = devMode ? "Hazards highlighted, run not saved" : "Off";
+  }
+
+  $("list").addEventListener("click", e => {
+    const row = e.target.closest(".row"); if (!row) return;
+    const h = hazards[+row.dataset.i];
+    lastOnWarning = false;
+    if (!h.off && onCount() <= 1) { lastOnWarning = true; render(); return; }
+    h.off = !h.off;
+    render();
+  });
+  $("seg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || b.disabled) return;
+    perRunWanted = +b.dataset.n; lastOnWarning = false; render();
+  });
+  $("allOn").addEventListener("click", () => {
+    hazards.forEach(h => h.off = false); lastOnWarning = false; render(); toast("All 10 hazards are on");
+  });
+  $("dev").addEventListener("click", () => {
+    devMode = !devMode; render();
+    toast(devMode ? "Developer mode on: hazards are highlighted and the run is not exported" : "Developer mode off");
+  });
+  $("done").addEventListener("click", () => toast(`Saved. Each run plants ${perRun()} of ${onCount()} hazards.`));
+  $("close").addEventListener("click", () => toast("Back to the lobby. Your choices are saved."));
+
+  render();
+</script>
