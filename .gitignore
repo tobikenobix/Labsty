@@ -28,6 +28,7 @@ crashlytics-build.properties
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -64,3 +65,9 @@ Assets/Resources/PerformanceTestRun*.json*
 # Impeccable design-tool workspace (local only)
 .impeccable/
 PRODUCT.md
+
+# Files a newer Unity editor or removed packages generate; the team does not need them
+ProjectSettings/ProjectAuditorSettings.asset
+ProjectSettings/Packages/com.unity.ai.assistant/
+Assets/XR/Settings/OpenXRPackageSettings.asset
+Assets/XR/Settings/OpenXRPackageSettings.asset.meta
